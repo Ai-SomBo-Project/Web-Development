@@ -4,6 +4,7 @@
 
 let sortBy = "code";
 
+// Products 1 | renderApp -> mount the page -> categories. After the shell, refreshProductTable fills the rows.
 function renderProducts() {
     // renderApp in app.js calls refreshProductTable after mounting this page.
     mountTemplate("products-template");
@@ -22,6 +23,7 @@ function renderProducts() {
     document.getElementById("product-sort").value = sortBy;
 }
 
+// Products 1a | Return category options to the page or product dialog.
 function categories() {
     const seen = {};
     const list = [];
@@ -36,6 +38,7 @@ function categories() {
     return list;
 }
 
+// Products 2 | filteredProducts -> buildProductRow per item -> showTableRows -> renderPagination.
 function refreshProductTable() {
     const state = appState.tablePagination.product;
     const products = filteredProducts();
@@ -71,6 +74,7 @@ function refreshProductTable() {
     }
 }
 
+// Products 3 | Apply filters and sort before returning rows to refreshProductTable.
 function filteredProducts() {
     const searchText = appState.productSearchText.trim().toLowerCase();
     const matchingProducts = [];
@@ -99,6 +103,7 @@ function filteredProducts() {
         }
     }
 
+    // Products 3a | Compare two products using the selected sort order.
     matchingProducts.sort(function (firstProduct, secondProduct) {
         if (sortBy === "quantity") {
             return firstProduct.quantity - secondProduct.quantity;
@@ -115,6 +120,7 @@ function filteredProducts() {
     return matchingProducts;
 }
 
+// Products 4 | Return one row and its actions to refreshProductTable.
 function buildProductRow(product, rowNumber) {
     const row = document.createElement("tr");
     addTableCell(row, rowNumber, "idx");
@@ -185,6 +191,7 @@ function buildProductRow(product, rowNumber) {
 // 18. Product CRUD | Add, edit and delete products
 // ============================================================
 
+// Editor 3 | For a new product, return the next code to renderProductDialog.
 function nextCode() {
     let max = 0;
     for (let i = 0; i < inventoryData.products.length; i++) {
@@ -207,12 +214,14 @@ function nextCode() {
     }
 }
 
+// Product save 3 | Record who changed the product. Stock and invoice updates reuse this step.
 function markProductUpdated(product) {
     product.updatedAt = new Date().toISOString();
     const currentUser = getSignedInUser();
     product.updatedBy = currentUser.name;
 }
 
+// Editor 2 | renderOpenDialog -> findProduct or nextCode -> fill the form.
 function renderProductDialog() {
     let editing = null;
     if (appState.activeModal.code) {
@@ -283,6 +292,7 @@ function renderProductDialog() {
     }
 }
 
+// Validation 1 | A failed product, stock or invoice check -> show the message.
 function showFormError(id, text) {
     const container = document.getElementById(id);
     if (!container) {
@@ -299,6 +309,7 @@ function showFormError(id, text) {
     }
 }
 
+// Product save 2 | runForm -> validate -> record changes -> saveInventory -> renderApp.
 function saveProduct() {
     const existingProduct = findProduct(appState.activeModal.code);
     const productCode = document.getElementById("product-form-code").value.trim().toUpperCase();
@@ -384,6 +395,7 @@ function saveProduct() {
     renderApp();
 }
 
+// Editor 1 | Add or Edit -> select product -> renderApp -> renderOpenDialog.
 function openProductEditor(productCode) {
     appState.activeModal = { code: productCode };
     appState.openDropdownId = null;
@@ -391,6 +403,7 @@ function openProductEditor(productCode) {
     document.getElementById("product-form-name").focus();
 }
 
+// Delete 2 | Confirm deletion -> check role -> remove product -> saveInventory -> renderApp.
 function deleteProduct(productCode) {
     if (isAdmin()) {
         const remainingProducts = [];
@@ -411,6 +424,7 @@ function deleteProduct(productCode) {
 // 19. Stock movements | Record stock received and issued
 // ============================================================
 
+// Stock 1 | renderOpenDialog -> findProduct -> previewStock.
 function renderStockDialog(productCode) {
     const product = findProduct(productCode);
     if (!product) {
@@ -423,6 +437,7 @@ function renderStockDialog(productCode) {
     previewStock();
 }
 
+// Stock 2 | Calculate the proposed quantity for display or validation.
 function previewStock() {
     const product = findProduct(document.getElementById("stock-product").value);
     const amount = document.getElementById("stock-quantity").valueAsNumber;
@@ -444,12 +459,14 @@ function previewStock() {
     return { product: product, type: type, change: change, after: after, valid: valid };
 }
 
+// Stock 2a | On a stock field edit, run previewStock again.
 document.addEventListener("input", function (event) {
     if (event.target.closest(".stock-form")) {
         previewStock();
     }
 });
 
+// Stock 3 | runForm -> previewStock -> validate -> logMovement -> markProductUpdated -> saveInventory -> renderApp.
 function saveStockMovement() {
     const preview = previewStock();
     const reason = document.getElementById("stock-reason").value.trim();
@@ -472,6 +489,7 @@ function saveStockMovement() {
     toast("Stock updated");
 }
 
+// Movement 1 | Product or invoice change -> nextId and getSignedInUser -> record movement before saving.
 function logMovement(product, type, change, before, after, reason, ref, note, iso) {
     let movementDate = iso;
     if (!movementDate) {

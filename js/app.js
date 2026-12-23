@@ -1,3 +1,9 @@
+// Numbers restart for each action. A letter marks a substep, such as Reports 3a.
+// Follow -> to the next call. A shared function returns to the code that called it.
+// Startup: DOMContentLoaded -> startInventoryApp -> loadInventory -> loadSession -> renderApp.
+// Login: click or Enter -> runForm -> doLogin -> setSession on success -> renderApp.
+// Navigation: click -> navigateToPage -> renderApp -> selected page -> renderShell -> renderOpenDialog.
+
 // ============================================================
 // 01. Login & Logout | Manage sign-in, sign-out and the current session
 // ============================================================
@@ -13,6 +19,7 @@ const USERS = {
 let session = null;
 
 // Restore a known username from this tab after a refresh.
+// Startup 4 | After loadInventory, restore the session before renderApp.
 function loadSession() {
     try {
         const username = sessionStorage.getItem(SESSION_KEY);
@@ -25,6 +32,7 @@ function loadSession() {
 }
 
 // Update the current session. Pass null to sign out and remove the saved username.
+// Login 4 / Logout 2 | Store or clear the session, then return to the caller for renderApp.
 function setSession(username) {
     session = username;
     try {
@@ -41,11 +49,13 @@ function setSession(username) {
 }
 
 // Return the demo account for the current username.
+// User 1 | Resolve the session user for isAdmin, renderShell or record updates.
 function getSignedInUser() {
     return USERS[session];
 }
 
 // Check whether the signed-in account has the Admin role.
+// Access 2 | Ask getSignedInUser for the role, then return the permission check.
 function isAdmin() {
     if (!session) {
         return false;
@@ -62,16 +72,19 @@ const passwordField = document.getElementById("login-password");
 const passwordButton = document.getElementById("toggle-password");
 
 // Show or hide the password without changing the typed value.
+// Password 2 | Update the field and button. renderApp also calls this to hide the password.
 function setPasswordVisible(visible) {
     passwordField.type = visible ? "text" : "password";
     passwordButton.setAttribute("aria-label", visible ? "Hide password" : "Show password");
 }
 
+// Password 1 | Eye button click -> setPasswordVisible.
 passwordButton.addEventListener("click", function () {
     setPasswordVisible(passwordField.type === "password");
 });
 
 // Check the login form and open the dashboard only if both credentials match.
+// Login 3 | runForm -> check credentials. Failure -> renderApp. Success -> setSession.
 function doLogin() {
     const usernameInput = document.getElementById("login-username");
     const username = usernameInput.value.trim().toLowerCase();
@@ -102,7 +115,7 @@ function doLogin() {
     toast("Welcome, " + user.name);
 }
 
-// Clear the session and unfinished invoice.
+// Logout 1 | handleAppClick -> clear the draft and session -> renderApp.
 function signOut() {
     setSession(null);
     appState.savedLoginUsername = "";
@@ -183,10 +196,12 @@ const appState = {
 // 03. Theme | Apply and remember the selected color scheme
 // ============================================================
 
+// 1. Find both switches (login and header).
 const themeSwitches = document.querySelectorAll("[data-theme-switch]");
 
-// Apply the chosen theme and update both switches.
+// Theme 4 / 6 | Update the page and switches, then return to the caller.
 function applyTheme(themeName) {
+    // Set data-theme on <html> so CSS can apply the colors.
     document.documentElement.setAttribute("data-theme", themeName);
     const isDark = themeName === "dark";
     // Update both controls when the theme changes.
@@ -200,7 +215,7 @@ function applyTheme(themeName) {
     }
 }
 
-// Use the saved theme or fall back to the system preference.
+// Theme 3 | DOMContentLoaded -> choose saved or system theme -> applyTheme.
 function loadThemePreference() {
     let savedTheme = "";
     try {
@@ -222,14 +237,17 @@ function loadThemePreference() {
     }
 }
 
-// Save the theme chosen with either switch.
+// Theme 5 | Switch change -> read checked -> applyTheme -> save the choice.
 function saveThemePreference(event) {
     let chosenTheme = "light";
+    // Off means light. On means dark.
     if (event.currentTarget.checked) {
         chosenTheme = "dark";
     }
 
+    // 6. Update the page and both switches first.
     applyTheme(chosenTheme);
+    // 7. Save the choice for the next visit.
     try {
         localStorage.setItem(THEME_STORAGE_KEY, chosenTheme);
     } catch (error) {
@@ -237,7 +255,9 @@ function saveThemePreference(event) {
     }
 }
 
+// 2. Register the change listener on each switch. Step 5 runs later.
 for (const themeSwitch of themeSwitches) {
+    // addEventListener(eventType, callback)
     themeSwitch.addEventListener("change", saveThemePreference);
 }
 
@@ -246,6 +266,7 @@ for (const themeSwitch of themeSwitches) {
 // ============================================================
 
 // Load inventory and session data before displaying the requested page.
+// Startup 2 | Set up icons -> await loadInventory -> loadSession -> select page -> renderApp.
 async function startInventoryApp() {
     const brandIcons = document.querySelectorAll("[data-brand-icon]");
     for (let i = 0; i < brandIcons.length; i++) {
@@ -255,6 +276,7 @@ async function startInventoryApp() {
     document.body.inert = true;
     try {
         await loadInventory();
+        //storage.js
     } catch (error) {
         console.error(error);
         document.body.textContent = "Cannot load inventory.json. Open index.html with Live Server, check the JSON file and refresh.";
@@ -264,6 +286,7 @@ async function startInventoryApp() {
     }
     loadSession();
 
+    //slice() select (#product) slice(1) = start from index 1
     let requestedPage = location.hash.slice(1);
     if (requestedPage === "stock") {
         requestedPage = "product";
@@ -280,7 +303,9 @@ async function startInventoryApp() {
 }
 
 // Start after all eight scripts have loaded.
+// Startup 1 | DOMContentLoaded -> loadThemePreference -> startInventoryApp.
 document.addEventListener("DOMContentLoaded", function () {
+    // 3. Start theme selection when the DOM is ready.
     loadThemePreference();
     startInventoryApp();
 });
@@ -290,6 +315,7 @@ document.addEventListener("DOMContentLoaded", function () {
 // ============================================================
 
 // Show the login screen or the active page for the current user.
+// Startup 5 / Navigation 3 | No session -> login. Otherwise -> pagesForRole -> page -> renderShell -> renderOpenDialog.
 function renderApp() {
     //no user = null -> log in
     document.getElementById("login-page").hidden = Boolean(session);
@@ -324,13 +350,13 @@ function renderApp() {
     if (appState.currentPage === "dashboard") {
         renderDashboard();
     } else if (appState.currentPage === "product") {
-        renderProducts();//inventory
+        renderProducts();// products.js
     } else if (appState.currentPage === "sale") {
         renderSale();//transactions
     } else if (appState.currentPage === "purchase") {
         renderPurchase();//transactions
     } else if (appState.currentPage === "report") {
-        renderReports();//inventory
+        renderReports();// reports.js
     } else if (appState.currentPage === "setting") {
         renderSettings();
     }
@@ -347,6 +373,7 @@ function renderApp() {
 }
 
 // Return the menu entries available to the current user.
+// Access 1 | renderApp or renderShell -> isAdmin -> return allowed pages.
 function pagesForRole() {
     const allowedPages = [];
     for (let i = 0; i < PAGES.length; i++) {
@@ -362,6 +389,7 @@ function pagesForRole() {
 }
 
 // Update the sidebar, page title, user details(user avatar) and low-stock alert.
+// Navigation 4 | After the page renders, update the menu, user and low-stock count.
 function renderShell() {
     const lowStockCount = lowStock(inventoryData.products).length;
     const allowedPages = pagesForRole();// Return the menu entries available to the current user.
@@ -424,6 +452,7 @@ function renderShell() {
 }
 
 // Display the dialog selected in the application state.
+// Navigation 5 | Open the selected dialog if needed, then return for any table refresh.
 function renderOpenDialog() {
     // Product and stock dialogs: products.js. Invoice dialog: transactions.js.
     const host = document.getElementById("modal-host");
@@ -448,6 +477,7 @@ function renderOpenDialog() {
 }
 
 // Refresh the visible product or invoice table without rebuilding the page.
+// Refresh 1 | A list changed -> refreshProductTable or refreshInvoiceTable.
 function refreshCurrent() {
     if (appState.currentPage === "product" && document.getElementById("product-table-body")) {
         refreshProductTable();
@@ -457,6 +487,7 @@ function refreshCurrent() {
 }
 
 // Switch pages and clear temporary selections and dialogs.
+// Navigation 2 | After a nav click, reset temporary state -> renderApp.
 function navigateToPage(view) {
     appState.currentPage = view;
     appState.confirmDeleteId = null;
@@ -481,6 +512,7 @@ function navigateToPage(view) {
 }
 
 // Open or close mobile navigation and manage keyboard focus.
+// Menu 2 | Click or Escape -> update the drawer and keyboard focus.
 function setMobileMenuOpen(isOpen, restoreFocus) {
     if (restoreFocus === undefined) {
         restoreFocus = true;
@@ -503,6 +535,7 @@ function setMobileMenuOpen(isOpen, restoreFocus) {
 // ============================================================
 
 // Read data-form to choose the correct form handler.
+// Login 2 / Product save 1 | Route the form to doLogin, saveStockMovement or saveProduct.
 function runForm(form) {
     if (!form) {
         return;
@@ -518,6 +551,7 @@ function runForm(form) {
 }
 
 // Route button clicks using their data-act attributes.
+// Click 1 | Start login, navigation, menu or filter actions based on data-act.
 function handleAppClick(event) {
     const target = event.target;
     if (target.id === "modal") {
@@ -592,6 +626,7 @@ function handleAppClick(event) {
         appState.activeModal = null;
         renderApp();
     } else if (action === "del") {
+        // Delete 1 | Ask for confirmation before del-yes calls deleteProduct.
         appState.confirmDeleteId = code;
         appState.openDropdownId = null;
         refreshCurrent();
@@ -650,6 +685,7 @@ function handleAppClick(event) {
     } else if (action === "reset-sample") {
         restoreSampleInventory();
     } else if (action === "clear-all") {
+        // Clear 1 | Ask for confirmation before clear-yes calls clearInventory.
         appState.confirmClearAllData = true;
         renderApp();
     } else if (action === "clear-no") {
@@ -661,6 +697,7 @@ function handleAppClick(event) {
 }
 
 // Reset list filters when changing views.
+// Filters 2 | Refresh action -> clear filters -> renderApp.
 function resetListFilters() {
     appState.productSearchText = "";
     appState.selectedCategory = "all";
@@ -675,10 +712,12 @@ function resetListFilters() {
 
 document.addEventListener("click", handleAppClick);
 
+// Submit 1 | Prevent a page reload. Click and Enter use runForm separately.
 document.addEventListener("submit", function (event) {
     event.preventDefault();
 });
 
+// Keyboard 1 | Enter can start login through runForm. Other keys depend on the active field.
 document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") {
         if (appState.activeModal) {
@@ -738,6 +777,7 @@ document.addEventListener("keydown", function (event) {
     }
 });
 
+// Input 1 | Route edits to the matching list, invoice totals or draft field.
 document.addEventListener("input", function (event) {
     const el = event.target;
     const id = el.id;
@@ -811,6 +851,7 @@ document.addEventListener("input", function (event) {
     setDraft(el);
 });
 
+// Change 1 / File import 1 | Route the changed control. File selection starts a reader.
 document.addEventListener("change", function (event) {
     const el = event.target;
     const id = el.id;
@@ -841,6 +882,7 @@ document.addEventListener("change", function (event) {
             return;
         }
         const reader = new FileReader();
+        // File import 2 | Once the file is read, pass its text to importInventoryJson.
         reader.onload = function () {
             importInventoryJson(String(reader.result));
         };

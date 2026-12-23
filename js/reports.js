@@ -2,6 +2,7 @@
 // 20. Reports | Show inventory reports and movement history
 // ============================================================
 
+// Reports 1 | renderApp -> summary -> categories -> low stock -> best sellers -> filters -> history.
 function renderReports() {
     // See utils.js for stock totals, lowStock and renderMovementTable.
     const products = inventoryData.products;
@@ -29,6 +30,7 @@ function renderReports() {
     document.getElementById("report-stock-value").textContent = formatMoney(inventoryValue);
 }
 
+// Reports 2 | categoryTotals -> build category rows -> showTableRows.
 function renderCategoryReport(inventoryValue) {
     const totals = categoryTotals();
     const rows = [];
@@ -52,8 +54,10 @@ function renderCategoryReport(inventoryValue) {
     showTableRows(document.getElementById("report-categories"), rows, 5, "No products yet.");
 }
 
+// Reports 3 | lowStock -> build stock rows -> showTableRows.
 function renderLowStockReport(products) {
     const sorted = lowStock(products);
+    // Reports 3a | Compare two products in the low-stock report.
     sorted.sort(function (first, second) {
         return (first.quantity - first.minStock) - (second.quantity - second.minStock);
     });
@@ -77,6 +81,7 @@ function renderLowStockReport(products) {
     showTableRows(document.getElementById("report-low-stock"), rows, 7, "No products are at or below minimum stock.");
 }
 
+// Reports 4 | Calculate sales by product -> sort -> showTableRows.
 function renderBestSellers() {
     const salesByProduct = {};
 
@@ -101,6 +106,7 @@ function renderBestSellers() {
         sortedProducts.push(salesByProduct[key]);
     }
 
+    // Reports 4a | Compare two products for the best-seller list.
     sortedProducts.sort(function (firstProduct, secondProduct) {
         return secondProduct.total - firstProduct.total;
     });
@@ -119,6 +125,7 @@ function renderBestSellers() {
     showTableRows(document.getElementById("report-best-sellers"), rows, 3, "No sales yet.");
 }
 
+// Reports 5 | Set date filters and register changes for renderReportMovementHistory.
 function setupReportFilters() {
     const fromInput = document.getElementById("report-movement-from");
     const toInput = document.getElementById("report-movement-to");
@@ -142,6 +149,7 @@ function setupReportFilters() {
     toInput.addEventListener("change", renderReportMovementHistory);
 }
 
+// Reports 6 | Initial render or filter change -> check dates -> filter and sort -> renderMovementTable.
 function renderReportMovementHistory() {
     const sortOrder = document.getElementById("report-movement-history-sort").value;
     const selectedType = document.getElementById("report-movement-history-type").value;
@@ -177,6 +185,7 @@ function renderReportMovementHistory() {
     if (sortOrder === "oldest") {
         movements.reverse();
     } else if (sortOrder === "product") {
+        // Reports 6a | Compare movement dates for the selected order.
         movements.sort(function (firstMovement, secondMovement) {
             const firstName = firstMovement.name || firstMovement.productId;
             const secondName = secondMovement.name || secondMovement.productId;

@@ -3,6 +3,7 @@
 // ============================================================
 
 // Draw the Dashboard page: summary cards, low-stock alerts, category values and recent movements.
+// Dashboard 1 | renderApp -> calculate totals -> cards -> alerts -> category values -> recent movements.
 function renderDashboard() {
     const products = inventoryData.products;
     const lowStockProducts = lowStock(products);
@@ -18,6 +19,7 @@ function renderDashboard() {
 }
 
 // Build the four stock summary cards.
+// Dashboard 2 | Count empty stock with outOfStock -> renderSummaryCards.
 function renderDashboardCards(products, lowStockProducts, inventoryValue) {
     const cards = [
         { icon: "box", color: "", label: "Total products", value: products.length },
@@ -29,6 +31,7 @@ function renderDashboardCards(products, lowStockProducts, inventoryValue) {
 }
 
 // Select products with no stock left for the summary cards.
+// Dashboard 2a | Return empty-stock products to renderDashboardCards.
 function outOfStock(products) {
     const result = [];
     for (let i = 0; i < products.length; i++) {
@@ -41,10 +44,12 @@ function outOfStock(products) {
 }
 
 // Show up to six alerts, starting with the lowest quantity.
+// Dashboard 3 | Select low-stock rows -> sort -> display alerts.
 function renderLowStockAlerts(lowStockProducts) {
     const alertList = document.getElementById("low-stock-list");
 
     const sortedProducts = lowStockProducts.slice();
+    // Dashboard 3a | Compare two products while sorting the alerts.
     sortedProducts.sort(function (firstProduct, secondProduct) {
         return firstProduct.quantity - secondProduct.quantity;
     });
@@ -97,6 +102,7 @@ function renderLowStockAlerts(lowStockProducts) {
 }
 
 // Draw each category's share of the total inventory value.
+// Dashboard 4 | Display categoryTotals, then return for byNewest and renderMovementTable.
 function renderCategoryValues(categories, inventoryValue) {
     const categoryList = document.getElementById("category-value-list");
     document.getElementById("category-total").textContent = formatMoney(inventoryValue);

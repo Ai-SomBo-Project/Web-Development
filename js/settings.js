@@ -3,6 +3,7 @@
 // ============================================================
 
 // Display the inventory settings and available file controls.
+// Settings 1 | renderApp -> mount settings and prepare the actions below.
 function renderSettings() {
     mountTemplate("settings-template");
     document.getElementById("settings-store-name").value = STORE_NAME;
@@ -34,6 +35,7 @@ function renderSettings() {
 // 14. Backup | Import, export and restore inventory data
 // ============================================================
 
+// Import 3 | File reader or pasted JSON -> parse -> isValidInventory -> saveInventory -> renderApp on success.
 function importInventoryJson(text) {
     let importedData;
     try {
@@ -88,6 +90,7 @@ function importInventoryJson(text) {
     toast("Data loaded");
 }
 
+// Export 1 | Export click -> prepare JSON -> start download.
 function exportInventoryJson() {
     const jsonText = JSON.stringify(inventoryData, null, 2);
     const jsonFile = new Blob([jsonText], { type: "application/json" });
@@ -100,11 +103,13 @@ function exportInventoryJson() {
     downloadLink.click();
     downloadLink.remove();
 
+    // Export 2 | After the delay, release the download URL.
     setTimeout(function () {
         URL.revokeObjectURL(downloadUrl);
     }, 1000);
 }
 
+// Reset 1 | Admin request -> readInventoryFile -> saveInventory -> renderApp on success.
 async function restoreSampleInventory() {
     if (!isAdmin()) {
         return;
@@ -122,6 +127,7 @@ async function restoreSampleInventory() {
     renderApp();
 }
 
+// Clear 2 | After confirmation, check role -> clear records -> saveInventory -> renderApp.
 function clearInventory() {
     if (!isAdmin()) {
         return;

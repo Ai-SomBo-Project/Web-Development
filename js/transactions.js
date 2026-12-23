@@ -31,14 +31,17 @@ const INVOICE_TYPES = {
     }
 };
 
+// Invoices 1 | Sale selected -> renderInvoicePage for sales.
 function renderSale() {
     renderInvoicePage("sale");
 }
 
+// Invoices 1 | Purchase selected -> renderInvoicePage for purchases.
 function renderPurchase() {
     renderInvoicePage("purchase");
 }
 
+// Invoices 2 | Choose renderInvoiceForm for editing or renderInvoiceList for history.
 function renderInvoicePage(kind) {
     const draft = appState.currentInvoice;
     if (appState.invoicePageMode[kind] === "new" && draft && draft.kind === kind) {
@@ -53,6 +56,7 @@ function renderInvoicePage(kind) {
 // 22. Invoice list | Find and display invoices
 // ============================================================
 
+// List 1 | Mount the invoice list. renderApp calls refreshInvoiceTable after the shell.
 function renderInvoiceList(kind) {
     // renderApp in app.js calls refreshInvoiceTable after mounting this page.
     const config = INVOICE_TYPES[kind];
@@ -64,6 +68,7 @@ function renderInvoiceList(kind) {
     document.getElementById("invoice-customer-or-supplier-heading").textContent = config.party;
 }
 
+// List 2 | filteredDocs -> buildInvoiceRow per record -> showTableRows -> renderPagination.
 function refreshInvoiceTable() {
     const kind = appState.currentPage;
     const state = appState.tablePagination[kind];
@@ -99,6 +104,7 @@ function refreshInvoiceTable() {
     }
 }
 
+// List 2a | Filter and sort with byNewest before returning the records.
 function filteredDocs(kind) {
     const state = appState.tablePagination[kind];
     const searchText = (state.search || "").trim().toLowerCase();
@@ -119,6 +125,7 @@ function filteredDocs(kind) {
     return results;
 }
 
+// List 2b | Build a record row and attach actions for later clicks.
 function buildInvoiceRow(kind, invoice, rowNumber) {
     const row = document.createElement("tr");
     addTableCell(row, rowNumber, "idx");
@@ -201,6 +208,7 @@ function buildInvoiceRow(kind, invoice, rowNumber) {
 // 23. New invoice | Create a draft and select products
 // ============================================================
 
+// Draft 2 | Get reference, user and date -> return draft to startInvoice.
 function newInvoice(kind) {
     const invoiceType = INVOICE_TYPES[kind];
     const savedInvoices = inventoryData[invoiceType.list];
@@ -226,6 +234,7 @@ function newInvoice(kind) {
     };
 }
 
+// Draft 1 | New invoice -> newInvoice -> optionally pickProduct.
 function startInvoice(kind, productCode) {
     appState.invoicePageMode[kind] = "new";
     appState.currentInvoice = newInvoice(kind);
@@ -238,6 +247,7 @@ function startInvoice(kind, productCode) {
     }
 }
 
+// Picker 3 | Product selected -> findProduct -> update selection -> renderApp.
 function pickProduct(productCode, skipRender) {
     const product = findProduct(productCode);
     if (!product) {
@@ -261,6 +271,7 @@ function pickProduct(productCode, skipRender) {
     }
 }
 
+// Picker 1 | Open picker -> renderPickList.
 function openInvoiceProductPicker() {
     if (appState.productPicker.isOpen) {
         return;
@@ -272,6 +283,7 @@ function openInvoiceProductPicker() {
 }
 
 // Refresh the list of products available for an invoice.
+// Picker 2 | If open, buildProductPickerRows -> replaceElementChildren.
 function renderPickList() {
     const el = document.getElementById("invoice-product-picker-results");
     if (!el) {
@@ -289,6 +301,7 @@ function renderPickList() {
 // 24. Totals | Calculate line amounts and invoice totals
 // ============================================================
 
+// Totals 3 | Return a rounded line amount to the calculation or display.
 function lineAmount(line) {
     const quantity = parseFloat(line.qty) || 0;
     const unitPrice = parseFloat(line.price) || 0;
@@ -297,6 +310,7 @@ function lineAmount(line) {
     return roundMoney(lineTotal * (1 - discountPercent / 100));
 }
 
+// Totals 2 | Call lineAmount for each item -> round totals -> return to the caller.
 function calcInvoice(invoice) {
     let unroundedSubtotal = 0;
     for (let i = 0; i < invoice.lines.length; i++) {
@@ -331,6 +345,7 @@ function calcInvoice(invoice) {
     };
 }
 
+// Totals 1 | Form render or edit -> calcInvoice -> update displayed amounts.
 function updateTotals() {
     const inv = appState.currentInvoice;
     const t = calcInvoice(inv);
@@ -379,6 +394,7 @@ function updateTotals() {
 }
 
 // Copy an edited field into the current invoice draft.
+// Draft edit 1 | Input or change event -> copy the field into the draft.
 function setDraft(el) {
     const path = el.getAttribute("data-d");
     if (!path) {
@@ -396,6 +412,7 @@ function setDraft(el) {
 // 25. Invoice form | Render the invoice editor and product picker
 // ============================================================
 
+// Invoice form 1 | Mount template -> buildInvoiceLine per item -> fillInvoiceEntry -> updateTotals.
 function renderInvoiceForm(kind) {
     // updateTotals is in section 24. The form and picker helpers follow below.
     const inv = appState.currentInvoice;
@@ -468,6 +485,7 @@ function renderInvoiceForm(kind) {
     updateTotals();
 }
 
+// Invoice form 3 | Fill selected product details and refresh the picker.
 function fillInvoiceEntry(invoice) {
     const entry = appState.newLineItem;
     let product = null;
@@ -528,6 +546,7 @@ function fillInvoiceEntry(invoice) {
     renderPickList();
 }
 
+// Picker 2a | Return product buttons to renderPickList.
 function buildProductPickerRows() {
     const query = appState.productPicker.searchQuery.trim().toLowerCase();
     const matchedProducts = [];
@@ -580,6 +599,7 @@ function buildProductPickerRows() {
     return buttons;
 }
 
+// Invoice form 2 | Format one draft line and return its row.
 function buildInvoiceLine(line, index) {
     const row = document.getElementById("invoice-line-template").content.firstElementChild.cloneNode(true);
     row.querySelector("[data-line-number]").textContent = index + 1;
@@ -615,6 +635,7 @@ function buildInvoiceLine(line, index) {
 // 26. Invoice lines | Add items and scan barcodes
 // ============================================================
 
+// Quantity 1 | Return the amount already used for addLine, scanProduct or checkInvoice.
 function stockUsed(inv, code) {
     let sum = 0;
     for (let i = 0; i < inv.lines.length; i++) {
@@ -625,6 +646,7 @@ function stockUsed(inv, code) {
     return sum;
 }
 
+// Add line 1 | Add action -> findProduct -> check stock -> update draft -> renderApp.
 function addLine() {
     const inv = appState.currentInvoice;
     const entry = appState.newLineItem;
@@ -698,6 +720,7 @@ function addLine() {
     }
 }
 
+// Scan 1 | Keyboard scan -> match product -> check stock -> update draft or warn.
 function scanProduct(text) {
     const searchText = text.trim().toLowerCase();
     const inv = appState.currentInvoice;
@@ -767,6 +790,7 @@ function scanProduct(text) {
 // 27. Checkout | Validate the invoice, update stock and save
 // ============================================================
 
+// Checkout 2 | Validate items and totals -> return to saveInvoice.
 function checkInvoice(inv) {
     const c = INVOICE_TYPES[inv.kind];
     if (!inv.party.trim()) {
@@ -817,6 +841,7 @@ function checkInvoice(inv) {
     return "";
 }
 
+// Checkout 3 | For each line, update quantity -> markProductUpdated -> logMovement.
 function updateStockForInvoiceLine(line, kind, reference, transactionTime) {
     const product = findProduct(line.productId);
     const quantityBefore = product.quantity;
@@ -837,6 +862,7 @@ function updateStockForInvoiceLine(line, kind, reference, transactionTime) {
     logMovement(product, movementType, quantityChange, quantityBefore, product.quantity, reason, reference, "", transactionTime);
 }
 
+// Checkout 1 | checkInvoice -> prepare invoice -> updateStockForInvoiceLine -> saveInventory -> renderApp.
 function saveInvoice(openAnotherInvoice) {
     const draft = appState.currentInvoice;
     const errorMessage = checkInvoice(draft);
@@ -919,6 +945,7 @@ function saveInvoice(openAnotherInvoice) {
 // 28. History | View or void an invoice
 // ============================================================
 
+// History 1 | View action -> renderApp -> renderOpenDialog -> display saved lines.
 function renderInvoiceDialog() {
     const kind = appState.activeModal.kind;
     const invoiceId = appState.activeModal.doc;
@@ -1010,6 +1037,7 @@ function renderInvoiceDialog() {
     payment.append("Paid " + formatMoney(invoice.paid) + " by " + invoice.payMethod + reference + " · ", badge);
 }
 
+// Void 1 | Confirmation -> verify quantities -> reverse movements -> saveInventory -> renderApp.
 function voidDoc(kind, id) {
     const c = INVOICE_TYPES[kind];
     const list = inventoryData[c.list];

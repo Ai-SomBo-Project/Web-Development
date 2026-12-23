@@ -3,17 +3,20 @@
 // ============================================================
 
 // Show a temporary notification.
+// Toast 1 | Show a message and schedule its removal.
 function toast(msg) {
     const toastElement = document.getElementById("toast");
     toastElement.textContent = msg;
     toastElement.hidden = false;
     clearTimeout(toast.timer);
+    // Toast 2 | Timer fires -> hide the message.
     toast.timer = setTimeout(function () {
         toastElement.hidden = true;
     }, 2600);
 }
 
 // Create a button with the action and data used by the click handler.
+// Button 1 | Build a button with data-act for handleAppClick.
 function createUiButton(label, action, className, data) {
     const button = document.createElement("button");
     button.type = "button";
@@ -28,16 +31,19 @@ function createUiButton(label, action, className, data) {
 }
 
 // Insert a named icon into an element.
+// Icon 1 | Ask svg for markup and insert it into the element.
 function putIcon(element, iconName) {
     element.innerHTML = svg(iconName);
 }
 
 // Return the SVG markup for a named icon.
+// Icon 2 | Look up ICONS and return markup to putIcon.
 function svg(name) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
 }
 
 // Replace the contents of a container with the supplied elements.
+// DOM 1 | After building a list, replace the old child elements.
 function replaceElementChildren(container, elements) {
     container.replaceChildren();
     for (let i = 0; i < elements.length; i++) {
@@ -46,12 +52,14 @@ function replaceElementChildren(container, elements) {
 }
 
 // Copy an HTML template into the main workspace.
+// Page 1 | Page renderer -> copy the template before filling its fields.
 function mountTemplate(id) {
     const templateContent = document.getElementById(id).content.cloneNode(true);
     document.getElementById("workspace-page").replaceChildren(templateContent);
 }
 
 // Fill a container with copies of the summary card template.
+// Cards 1 | Dashboard or report -> add icons -> replaceElementChildren.
 function renderSummaryCards(containerId, cards) {
     const cardTemplate = document.getElementById("dashboard-stat-template");
     const cardElements = [];
@@ -75,6 +83,7 @@ function renderSummaryCards(containerId, cards) {
 }
 
 // Append a cell to a row and return it for further formatting.
+// Cell 1 | Append a cell and return it to the row builder.
 function addTableCell(row, text, className) {
     const cell = row.insertCell();
     cell.className = className || "";
@@ -87,6 +96,7 @@ function addTableCell(row, text, className) {
 }
 
 // Display a main value and an optional second line in a table cell.
+// Detail 1 | Call addTableCell before inserting the title and subtitle.
 function addDetailCell(row, title, subtitle, className) {
     const cell = addTableCell(row, "", className);
     const label = document.createElement("span");
@@ -104,6 +114,7 @@ function addDetailCell(row, title, subtitle, className) {
 }
 
 // Display the supplied rows or an empty-state message.
+// Table 1 | Use the prepared rows or build an empty message before display.
 function showTableRows(tableBody, rows, columnCount, emptyMessage) {
     replaceElementChildren(tableBody, rows);
     if (rows.length === 0) {
@@ -114,6 +125,7 @@ function showTableRows(tableBody, rows, columnCount, emptyMessage) {
 }
 
 // Create a badge using the stock status label and color.
+// Badge 1 | Convert a status into a badge for the row.
 function createStockBadge(status) {
     const badge = document.createElement("span");
     badge.className = "pill " + status.cls;
@@ -122,6 +134,7 @@ function createStockBadge(status) {
 }
 
 // Build a record's action menu.
+// Actions 1 | Build the menu with createUiButton and putIcon.
 function createActionsMenu(recordId, actions) {
     const menu = document.createElement("div");
     menu.className = "dd";
@@ -148,6 +161,7 @@ function createActionsMenu(recordId, actions) {
 }
 
 // Build a confirmation control for a row action.
+// Confirm 1 | Build the confirmation buttons. handleAppClick receives the next click.
 function confirmRowAction(message, action, recordId) {
     const label = document.createElement("span");
     label.className = "muted small";
@@ -158,6 +172,7 @@ function confirmRowAction(message, action, recordId) {
 }
 
 // Build the page controls for a list.
+// Pagination 1 | After rows are displayed, build controls for the page count.
 function renderPagination(pageKey, containerId, total, pageCount) {
     const container = document.getElementById(containerId);
     const state = appState.tablePagination[pageKey];
@@ -173,6 +188,7 @@ function renderPagination(pageKey, containerId, total, pageCount) {
         const pager = document.createElement("div");
         pager.className = "pager";
 
+        // Pagination 1a | Build a single page button inside renderPagination.
         function addPageButton(text, page, description, disabled) {
             let activeClass = "";
             if (page === currentPage && !description) {
@@ -242,8 +258,10 @@ function renderPagination(pageKey, containerId, total, pageCount) {
 }
 
 // Sort a copy by date for recent movements and invoices.
+// Sort 1 | Copy records -> sort by date -> return the copy.
 function byNewest(list) {
     const copiedList = list.slice();
+    // Sort 1a | Compare two records, newest first.
     copiedList.sort(function (firstRecord, secondRecord) {
         if (firstRecord.date < secondRecord.date) {
             return 1;
@@ -257,6 +275,7 @@ function byNewest(list) {
 }
 
 // Build the movement table shared by the dashboard and reports.
+// Movement table 1 | Dashboard or history -> formatMovementDate per row -> showTableRows.
 function renderMovementTable(containerId, movements, emptyMessage) {
     if (!emptyMessage) {
         emptyMessage = "No stock movements yet.";
@@ -310,6 +329,7 @@ function renderMovementTable(containerId, movements, emptyMessage) {
     document.getElementById(containerId).replaceChildren(table);
 }
 
+// Movement table 1a | Return a readable date to renderMovementTable.
 function formatMovementDate(iso) {
     const date = new Date(iso);
     return date.toLocaleString("en-GB", {
@@ -325,6 +345,7 @@ function formatMovementDate(iso) {
 // 15. Helpers | Format dates, prices and identifiers
 // ============================================================
 
+// Money 1 | Return formatted text for a price or total.
 function formatMoney(n) {
     const currency = inventoryData.settings.currency;
     let decimals = 2;
@@ -338,6 +359,7 @@ function formatMoney(n) {
     return currency + formattedNumber;
 }
 
+// Short date 1 | Return a display date for product and invoice rows.
 function shortDate(iso) {
     const date = new Date(iso);
     return date.toLocaleDateString("en-GB", {
@@ -347,6 +369,7 @@ function shortDate(iso) {
     });
 }
 
+// Date 2 | Return a padded number to dayStr or isoFor.
 function pad(n) {
     if (n < 10) {
         return "0" + n;
@@ -355,6 +378,7 @@ function pad(n) {
     }
 }
 
+// Date 1 | Build a calendar date with pad for filters or drafts.
 function dayStr(d) {
     const year = d.getFullYear();
     const month = pad(d.getMonth() + 1);
@@ -362,6 +386,7 @@ function dayStr(d) {
     return year + "-" + month + "-" + day;
 }
 
+// Invoice date 1 | Use pad to prepare the timestamp for saveInvoice.
 function isoFor(dateVal) {
     const now = new Date();
     const hours = pad(now.getHours());
@@ -370,10 +395,12 @@ function isoFor(dateVal) {
     return new Date(dateTimeString).toISOString();
 }
 
+// Rounding 1 | Return a rounded value to lineAmount or calcInvoice.
 function roundMoney(number) {
     return Math.round(number * 100) / 100;
 }
 
+// Lookup 1 | Search inventoryData by code and return the matching product if found.
 function findProduct(code) {
     for (let i = 0; i < inventoryData.products.length; i++) {
         const product = inventoryData.products[i];
@@ -384,6 +411,7 @@ function findProduct(code) {
     return null;
 }
 
+// ID 1 | Return the next record ID to logMovement or saveInvoice.
 function nextId(list) {
     let max = 0;
     for (let i = 0; i < list.length; i++) {
@@ -394,6 +422,7 @@ function nextId(list) {
     return max + 1;
 }
 
+// Reference 1 | Return an invoice reference to newInvoice or saveInvoice.
 function nextRef(prefix, list) {
     let max = 0;
     for (let i = 0; i < list.length; i++) {
@@ -415,6 +444,7 @@ function nextRef(prefix, list) {
 // 16. Stock totals | Calculate stock levels and category totals
 // ============================================================
 
+// Status 1 | Classify quantity before the row displays a badge or alert.
 function getStockStatus(product) {
     if (product.quantity === 0) {
         return { key: "out", cls: "bad", label: "Out of stock" };
@@ -425,6 +455,7 @@ function getStockStatus(product) {
     return { key: "ok", cls: "good", label: "In stock" };
 }
 
+// Units 1 | Return total units to renderReports.
 function totalUnits(products) {
     let sum = 0;
     for (let i = 0; i < products.length; i++) {
@@ -434,6 +465,7 @@ function totalUnits(products) {
 }
 
 // Collect low-stock products for the sidebar, dashboard and reports.
+// Low stock 1 | Return matching products to the dashboard, shell or report.
 function lowStock(products) {
     const result = [];
     for (let i = 0; i < products.length; i++) {
@@ -446,6 +478,7 @@ function lowStock(products) {
 }
 
 // Calculate the inventory value for the dashboard and reports.
+// Value 1 | Return inventory value to the dashboard or report.
 function totalValue(products) {
     let total = 0;
     for (let i = 0; i < products.length; i++) {
@@ -456,6 +489,7 @@ function totalValue(products) {
 }
 
 // Group products by category for the value bars and report.
+// Categories 1 | Group stock values -> sort -> return the groups for display.
 function categoryTotals() {
     const map = {};
     for (let i = 0; i < inventoryData.products.length; i++) {
@@ -484,6 +518,7 @@ function categoryTotals() {
         list.push(map[key]);
     }
 
+    // Categories 1a | Compare two groups before categoryTotals returns.
     list.sort(function (a, b) {
         return b.value - a.value;
     });
