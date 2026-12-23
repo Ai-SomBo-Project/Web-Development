@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stockroom Inventory</title>
+    <link rel="stylesheet" href="./style.css">
+    <!-- Six Sidebar pages, in menu order -->
+
+</head>
+
+<body>
+    <!-- Login screen -->
+    <div id="login-page" class="login">
+        <div class="login-art">
+            <div class="logo">
+                <div class="mark" data-brand-icon></div>Stockroom
+            </div>
+            <div>
+                <h2>Know what is on your shelves.</h2>
+                <p>Record products, sales and purchases, track every stock change and see what needs restocking.</p>
+            </div>
+            <ul>
+                <li>Products with codes, brands, prices and minimum stock</li>
+                <li>Sale and purchase invoices with several items</li>
+                <li>Low-stock alerts and inventory value</li>
+            </ul>
+        </div>
+        <div class="login-form">
+            <label class="theme-control login-theme-control" for="login-theme">
+                <span data-theme-label>Light mode</span>
+                <input id="login-theme" class="theme-switch-input" type="checkbox" role="switch" aria-label="Dark mode" data-theme-switch>
+                <span class="theme-switch-track" aria-hidden="true"></span>
+            </label>
+            <div class="login-box">
+                <h1>Sign in</h1>
+                <p class="sub">Enter your username and password to continue.</p>
+                <form id="login-form" data-form="login" novalidate>
+                    <div id="login-error" class="err" role="alert" hidden></div>
+                    <div class="field">
+                        <label for="login-username">Username</label>
+                        <input id="login-username" type="text" autocomplete="username">
+                    </div>
+                    <div class="field">
+                        <label for="login-password">Password</label>
+                        <div class="password-field">
+                            <input id="login-password" type="password" autocomplete="current-password">
+                            <button id="toggle-password" type="button" aria-label="Show password" aria-controls="login-password">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                                    <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                    <path class="eye-slash" d="M3 3L21 21"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-block" type="button" data-act="submit">Sign in</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signed-in layout -->
+    <div id="dashboard-page" class="shell" hidden>
+        <aside id="main-sidebar" class="sidebar">
+            <div class="logo">
+                <div class="mark" data-brand-icon></div>Stockroom
+            </div>
+            <button id="mobile-menu-close" class="mobile-menu-close" type="button" data-act="close-mobile-menu"
+                aria-label="Close navigation">×</button>
+            <div class="sidebar-navigation">
+                <div class="menu-label menu-spacing">Menu</div>
+                <nav id="sidebar-menu" class="menu" aria-label="Main menu"></nav>
+            </div>
+            <div class="side-user">
+                <div id="user-avatar" class="avatar"></div>
+                <div class="who"><b id="current-user"></b><span id="user-role"></span></div>
+                <button class="logout" type="button" data-act="logout">Sign out</button>
+            </div>
+        </aside>
+        <div class="mobile-menu-backdrop" data-act="close-mobile-menu" aria-hidden="true"></div>
+        <div class="content content-fit">
+            <div class="mobile-brand-bar">
+                <div class="logo">
+                    <div class="mark" data-brand-icon></div>Stockroom
+                </div>
+                <button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" data-act="toggle-mobile-menu"
+                    aria-label="Open navigation" aria-controls="main-sidebar" aria-expanded="false">
+                    <span aria-hidden="true"></span>
+                    <span aria-hidden="true"></span>
+                    <span aria-hidden="true"></span>
+                </button>
+            </div>
+            <header class="top">
+                <div id="page-title" class="crumb"></div>
+                <div class="header-actions">
+                    <button id="stock-alert" class="alert-chip" type="button" data-act="nav" data-view="report"
+                        hidden></button>
+                    <label class="theme-control" for="header-theme">
+                        <span data-theme-label>Light mode</span>
+                        <input id="header-theme" class="theme-switch-input" type="checkbox" role="switch" aria-label="Dark mode" data-theme-switch>
+                        <span class="theme-switch-track" aria-hidden="true"></span>
+                    </label>
+                </div>
+            </header>
+            <main id="workspace-page" class="page"></main>
+        </div>
+    </div>
+    <div id="modal-host"></div>
+
+    <!-- Dashboard layout with slots for live totals and rows -->
+    <!-- A single summary card, reused for each Dashboard total -->
+    <template id="dashboard-stat-template">
+        <div class="stat">
+            <div class="ico" data-stat-icon></div>
+            <div>
+                <div class="l" data-stat-label></div>
+                <div class="v" data-stat-value></div>
+            </div>
+        </div>
+    </template>
+
+    <template id="dashboard-template">
+        <div id="inventory-summary" class="stats"></div>
+        <div class="grid2">
+            <section class="card">
+                <div class="card-head">
+                    <h2>Low-stock alerts</h2>
+                </div>
+                <ul id="low-stock-list" class="list"></ul>
+            </section>
+            <section class="card">
+                <div class="card-head">
+                    <h2>Inventory value by category</h2>
+                </div>
+                <div id="category-value-list"></div>
+                <div class="valtotal"><span>Total</span><span id="category-total"></span></div>
+            </section>
+        </div>
+        <section class="card">
+            <div class="card-head">
+                <h2>Recent stock movements</h2><span class="hint">Sales, purchases and manual changes</span>
+            </div>
+            <div id="recent-movements"></div>
+            <div class="section-gap"><button type="button" class="btn btn-sm" data-act="view-movement-history">View all
+                    movements</button></div>
+        </section>
+    </template>
+
+    <!-- Products toolbar and table -->
+    <template id="products-template">
+        <div class="card flush">
+            <div class="ptool">
+                <input id="product-search" type="search" placeholder="Search..."
+                    aria-label="Search by code, name, barcode or brand">
+                <label class="chk"><input type="checkbox" id="show-all"> Show All</label>
+                <span class="toolbar-spacer"></span>
+                <select id="product-category-filter" aria-label="Filter by category"></select>
+                <select id="product-stock-filter" aria-label="Filter by stock status">
+                    <option value="all">All statuses</option>
+                    <option value="low">Low stock</option>
+                    <option value="out">Out of stock</option>
+                </select>
+                <select id="product-sort" aria-label="Sort products">
+                    <option value="code">Code A–Z</option>
+                    <option value="name">Name A–Z</option>
+                    <option value="quantity">Lowest quantity</option>
+                    <option value="price">Highest price</option>
+                </select>
+                <button type="button" class="btn btn-primary" data-act="add-product">+ Add product</button>
+            </div>
+            <div id="product-table-container" class="tablewrap">
+                <table class="ptable">
+                    <thead>
+                        <tr>
+                            <th class="selection-column"></th>
+                            <th class="compact-column">#</th>
+                            <th>Code</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Brand</th>
+                            <th class="num">Price</th>
+                            <th class="num">Qty</th>
+                            <th>Status</th>
+                            <th>Last Action</th>
+                            <th class="compact-column"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="product-table-body"></tbody>
+                </table>
+            </div>
+            <div id="product-pagination" class="pbar"></div>
+        </div>
+    </template>
+    <!-- Stock In/Out page -->
+    <template id="stock-dialog-template">
+        <div id="modal">
+            <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="stock-dialog-title">
+                <h2 id="stock-dialog-title">Record stock movement</h2>
+                <form id="stock-form" class="stock-form" data-form="stock">
+                    <div class="field"><label for="stock-product">Product</label><select id="stock-product"></select>
+                    </div>
+                    <div class="field"><label for="stock-direction">Movement</label><select id="stock-direction">
+                            <option value="IN">Stock in</option>
+                            <option value="OUT">Stock out</option>
+                        </select></div>
+                    <div class="field"><label for="stock-quantity">Quantity</label><input type="number" min="1"
+                            id="stock-quantity" value="1"></div>
+                    <output class="wide" id="stock-balance-preview"></output>
+                    <div class="field wide"><label for="stock-reason">Reason</label><input type="text" id="stock-reason"
+                            maxlength="120" placeholder="Delivery, damage, return…"></div>
+                    <div class="wide" id="stock-error"></div>
+                    <button type="button" class="btn btn-primary" data-act="submit">Confirm movement</button>
+                    <button type="button" class="btn" data-act="close-modal">Cancel</button>
+                </form>
+            </div>
+        </div>
+    </template>
+
+    <!-- Sale and Purchase share the invoice list layout -->
+    <template id="invoice-list-template">
+        <div class="card flush">
+            <div class="ptool">
+                <input id="invoice-search" type="search" placeholder="Search..." aria-label="Search invoices">
+                <label class="chk"><input type="checkbox" id="show-all"> Show All</label>
+                <span class="toolbar-spacer"></span>
+                <button type="button" class="btn btn-primary" data-act="doc-new">+ New invoice</button>
+            </div>
+            <div class="tablewrap" id="invoice-table-container">
+                <table class="ptable">
+                    <thead>
+                        <tr>
+                            <th class="compact-column">#</th>
+                            <th id="invoice-number-heading"></th>
+                            <th id="invoice-customer-or-supplier-heading"></th>
+                            <th>Products</th>
+                            <th>Transaction Date</th>
+                            <th class="num">Grand Total Amount</th>
+                            <th>Last Action</th>
+                            <th class="compact-column"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoice-table-body"></tbody>
+                </table>
+            </div>
+            <div class="pbar" id="invoice-pagination"></div>
+        </div>
+    </template>
+
+    <!-- Shared Sale and Purchase invoice form -->
+    <template id="invoice-editor-template">
+        <div id="invoice-error"></div>
+        <div class="card">
+            <div class="hgrid">
+                <div class="field"><label for="invoice-number"><span id="invoice-number-label"></span>
+                        <i>*</i></label><input id="invoice-number" type="text" readonly></div>
+                <div class="field"><label for="invoice-reference-number">Reference No</label><input
+                        id="invoice-reference-number" type="text" data-d="inv.refNo"></div>
+                <div class="field"><label for="invoice-customer-or-supplier"><span
+                            id="invoice-customer-or-supplier-label"></span> <i>*</i></label><input
+                        id="invoice-customer-or-supplier" type="text" list="invoice-customer-or-supplier-options"
+                        placeholder="---Please select---" data-d="inv.party"><datalist
+                        id="invoice-customer-or-supplier-options"></datalist></div>
+                <div class="field"><label for="invoice-representative" id="invoice-representative-label"></label><select
+                        id="invoice-representative" data-d="inv.rep"></select></div>
+                <div class="field"><label for="invoice-transaction-date">Transaction Date <i>*</i></label><input
+                        id="invoice-transaction-date" type="date" data-d="inv.date"></div>
+                <div class="field"><label for="invoice-due-date">Due Date</label><input id="invoice-due-date"
+                        type="date" data-d="inv.due"></div>
+                <div></div>
+                <div class="field span2"><label for="invoice-memo" id="invoice-memo-label"></label><textarea
+                        id="invoice-memo" data-d="inv.memo"></textarea></div>
+                <div class="field span2"><label for="invoice-internal-memo">Internal Memo</label><textarea
+                        id="invoice-internal-memo" data-d="inv.imemo"></textarea></div>
+            </div>
+        </div>
+        <div class="card flush">
+            <div class="scanbar"><input id="invoice-product-scan" type="text" autocomplete="off"
+                    placeholder="Please scan your product code or barcode here ..."
+                    aria-label="Scan product code or barcode"></div>
+            <div id="invoice-lines-wrap" class="tablewrap">
+                <table class="lines">
+                    <thead>
+                        <tr>
+                            <th class="line-number-column">#</th>
+                            <th>Product</th>
+                            <th>Description</th>
+                            <th>Qty</th>
+                            <th>Um</th>
+                            <th id="invoice-line-price-heading"></th>
+                            <th>Discount (%)</th>
+                            <th class="num">Amount</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoice-lines"></tbody>
+                    <tbody>
+                        <tr class="entry-row">
+                            <td id="invoice-entry-number" class="idx line-index"></td>
+                            <td>
+                                <div class="picker"><input id="invoice-product-picker-search" type="text"
+                                        autocomplete="off" placeholder="---Please select---" data-act="pk-open"
+                                        aria-label="Product">
+                                    <div class="pk-list" id="invoice-product-picker-results" hidden></div><span
+                                        class="req" id="invoice-entry-product-error" hidden></span>
+                                </div>
+                            </td>
+                            <td class="pname"><span id="invoice-entry-product-name"></span><br><span
+                                    id="invoice-entry-product-note" class="muted small"></span></td>
+                            <td><input id="invoice-entry-quantity" type="number" min="1" step="1" data-entry="qty"
+                                    aria-label="Quantity"><span class="req" id="invoice-entry-quantity-error"
+                                    hidden></span></td>
+                            <td><select id="invoice-entry-unit" data-entry="um" aria-label="Unit"></select><span
+                                    class="req" id="invoice-entry-unit-error" hidden></span></td>
+                            <td><input id="invoice-entry-price" type="number" min="0" step="0.01"
+                                    data-entry="price"><span class="req" id="invoice-entry-price-error" hidden></span>
+                            </td>
+                            <td><input type="number" value="0" disabled aria-label="Discount"></td>
+                            <td class="amt" id="invoice-entry-amount"></td>
+                            <td class="add-line-cell"><button id="invoice-add-line" type="button"
+                                    class="ico-btn" data-act="line-add" aria-label="Add line"></button> <button
+                                    id="invoice-clear-line" type="button" class="ico-btn rm" data-act="line-clear"
+                                    aria-label="Clear"></button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="totals" id="invoice-totals">
+                <div>
+                    <div class="trow"><label for="invoice-payment-method">Payment Method :</label><select
+                            id="invoice-payment-method" data-d="inv.payMethod"></select></div>
+                    <div class="trow"><label for="invoice-payment-reference">Ref No :</label><input
+                            id="invoice-payment-reference" type="text" data-d="inv.payRef"></div>
+                </div>
+                <div>
+                    <div class="trow right"><label for="invoice-subtotal">Total Amount :</label><input
+                            id="invoice-subtotal" type="text" readonly></div>
+                    <div class="trow right"><label>Discount :</label>
+                        <div class="disc2"><input id="invoice-discount-percent" type="number" min="0" max="100"
+                                step="0.1" placeholder="%" data-disc="pct" aria-label="Discount percent"><input
+                                id="invoice-discount-amount" type="number" min="0" step="0.01" data-disc="amt"
+                                aria-label="Discount amount"></div>
+                    </div>
+                    <div class="trow right"><label for="invoice-grand-total">Grand Total :</label><input
+                            id="invoice-grand-total" type="text" readonly></div>
+                    <div class="trow right"><label for="invoice-paid-amount">Paid Amount :</label><input
+                            id="invoice-paid-amount" type="number" min="0" step="0.01" data-paid="1"></div>
+                    <div class="trow right"><label></label><span id="invoice-payment-status" class="pill payment-status"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="formbar">
+            <button type="button" class="btn btn-primary" data-act="inv-save-new">Save &amp; New</button>
+            <button type="button" class="btn btn-primary" data-act="inv-save">Save</button>
+            <button type="button" class="btn btn-outline" data-act="inv-cancel">Cancel</button>
+        </div>
+    </template>
+
+    <!-- Inventory reports -->
+    <template id="report-template">
+        <div id="report-stats" class="stats"></div>
+        <section class="card">
+            <div class="card-head">
+                <h2>Category totals</h2>
+            </div>
+            <div class="tablewrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="num">Products</th>
+                            <th class="num">Units</th>
+                            <th class="num">Stock value</th>
+                            <th class="num">Share</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-categories"></tbody>
+                    <tfoot>
+                        <tr>
+                            <td>Total</td>
+                            <td id="report-product-count" class="num"></td>
+                            <td id="report-unit-count" class="num"></td>
+                            <td id="report-stock-value" class="num"></td>
+                            <td class="num">100%</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-head">
+                <h2>Low-stock list</h2>
+            </div>
+            <div class="tablewrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th class="num">Quantity</th>
+                            <th class="num">Minimum</th>
+                            <th class="num">Below min by</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-low-stock"></tbody>
+                </table>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-head">
+                <h2>Best sellers</h2>
+            </div>
+            <div class="tablewrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="num">Units sold</th>
+                            <th class="num">Sales</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-best-sellers"></tbody>
+                </table>
+            </div>
+        </section>
+        <section id="movement-history-section" class="card" tabindex="-1">
+            <div class="card-head">
+                <h2>Movement history</h2>
+            </div>
+            <div class="toolbar">
+                <label class="report-filter" for="report-movement-from">
+                    <span>From</span>
+                    <input type="date" id="report-movement-from">
+                </label>
+                <label class="report-filter" for="report-movement-to">
+                    <span>To</span>
+                    <input type="date" id="report-movement-to">
+                </label>
+                <label class="report-filter" for="report-movement-history-sort">
+                    <span>Sort by</span>
+                    <select id="report-movement-history-sort">
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                        <option value="product">Product A–Z</option>
+                    </select>
+                </label>
+                <label class="report-filter" for="report-movement-history-type">
+                    <span>Type</span>
+                    <select id="report-movement-history-type">
+                        <option value="">All types</option>
+                        <option value="PURCHASE">Purchase</option>
+                        <option value="SALE">Sale</option>
+                    </select>
+                </label>
+                <label class="report-filter" for="report-movement-history-user">
+                    <span>By</span>
+                    <select id="report-movement-history-user">
+                        <option value="">Everyone</option>
+                        <option value="admin">Admin</option>
+                        <option value="staff">User</option>
+                    </select>
+                </label>
+            </div>
+            <div id="stock-history"></div>
+        </section>
+    </template>
+
+    <!-- Store settings and JSON backup -->
+    <template id="settings-template">
+        <div class="grid2">
+            <section class="card">
+                <div class="card-head">
+                    <h2>Store</h2>
+                </div>
+                <div class="field">
+                    <label for="settings-store-name">Store name</label>
+                    <div class="locked">
+                        <input id="settings-store-name" type="text" disabled>
+                        <span id="store-lock"></span>
+                    </div>
+                </div>
+            </section>
+            <section class="card">
+                <div class="card-head">
+                    <h2>Data (JSON)</h2>
+                </div>
+                <p class="hint backup-hint">Export a JSON backup or import a backup file. You can also paste JSON into the
+                    box and load it.</p>
+                <textarea class="mono" id="settings-json-editor" spellcheck="false"
+                    aria-label="Database as JSON"></textarea>
+                <div class="toolbar section-gap">
+                    <button class="btn" type="button" data-act="export-json">Export
+                        JSON</button><button class="btn" data-act="load-json">Load from box</button><button class="btn"
+                        data-act="reset-sample">Reset to sample data</button></div>
+                <div class="toolbar backup-actions">
+                    <button class="btn" type="button" data-act="import-json">Import JSON</button>
+                    <input id="settings-json-file" type="file" accept=".json,application/json" hidden>
+                    <button id="clear-all-button" class="btn btn-danger" data-act="clear-all">Clear all data</button>
+                    <span id="clear-confirmation" class="muted" hidden>Delete all products and history?</span>
+                    <button id="clear-confirm-button" class="btn btn-danger" data-act="clear-yes" hidden>Yes,
+                        delete</button>
+                    <button id="clear-cancel-button" class="btn" data-act="clear-no" hidden>Cancel</button>
+                </div>
+                <div id="settings-message" class="section-gap" hidden></div>
+            </section>
+        </div>
+    </template>
+
+    <template id="product-dialog-template">
+        <div id="modal">
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="product-dialog-title">
+                <h2 id="product-dialog-title"></h2>
+                <form data-form="product" novalidate>
+                    <div id="product-form-error"></div>
+                    <div class="row2">
+                        <div class="field"><label for="product-form-code">Code</label><input id="product-form-code"
+                                type="text" placeholder="PR-001"></div>
+                        <div class="field"><label for="product-form-barcode">Barcode (optional)</label><input
+                                id="product-form-barcode" type="text"></div>
+                    </div>
+                    <div class="row2">
+                        <div class="field"><label for="product-form-name">Product</label><input id="product-form-name"
+                                type="text"></div>
+                        <div class="field"><label for="product-form-note">Variant / note (optional)</label><input
+                                id="product-form-note" type="text"></div>
+                    </div>
+                    <div class="row2">
+                        <div class="field"><label for="product-form-category">Category</label><input
+                                id="product-form-category" type="text" list="product-category-options"><datalist
+                                id="product-category-options"></datalist></div>
+                        <div class="field"><label for="product-form-brand">Brand</label><input id="product-form-brand"
+                                type="text"></div>
+                    </div>
+                    <div class="row2">
+                        <div class="field"><label for="product-form-price">Selling price</label><input
+                                id="product-form-price" type="number" min="0" step="0.01"></div>
+                        <div class="field"><label for="product-form-cost">Cost price</label><input
+                                id="product-form-cost" type="number" min="0" step="0.01"></div>
+                    </div>
+                    <div class="row2">
+                        <div class="field"><label for="product-form-unit">Unit</label><select
+                                id="product-form-unit"></select></div>
+                        <div class="field"><label for="product-form-minimum-stock">Minimum stock</label><input
+                                id="product-form-minimum-stock" type="number" min="0" step="1"></div>
+                    </div>
+                    <div class="field"><label for="product-form-quantity">Quantity on hand</label><input
+                            id="product-form-quantity" type="number" min="0" step="1"><span id="product-quantity-hint"
+                            class="hint"></span></div>
+                    <div class="btns"><button type="button" class="btn" data-act="close-modal">Cancel</button><button
+                            id="product-dialog-save" type="button" data-act="submit" class="btn btn-primary"></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </template>
+
+    <template id="invoice-dialog-template">
+        <div id="modal">
+            <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="invoice-dialog-title">
+                <h2 id="invoice-dialog-title"></h2>
+                <div id="invoice-dialog-details" class="viewgrid"></div>
+                <div class="tablewrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Product</th>
+                                <th class="num">Qty</th>
+                                <th class="num" id="invoice-dialog-price"></th>
+                                <th class="num">Disc.</th>
+                                <th class="num">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoice-dialog-lines"></tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="5" class="num">Total amount</td>
+                                <td class="num" id="invoice-dialog-subtotal"></td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" class="num">Discount</td>
+                                <td class="num" id="invoice-dialog-discount"></td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" class="num">Grand total</td>
+                                <td class="num" id="invoice-dialog-total"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <p id="invoice-dialog-payment" class="payment-summary"></p>
+                <div class="btns"><button type="button" class="btn" data-act="close-modal">Close</button></div>
+            </div>
+        </div>
+    </template>
+
+    <template id="invoice-line-template">
+        <tr>
+            <td class="idx line-index" data-line-number></td>
+            <td class="pname"><span data-line-code></span><br><span class="muted small" data-line-barcode></span></td>
+            <td class="pname"><span data-line-name></span><br><span class="muted small" data-line-note></span></td>
+            <td class="number-cell"><input type="number" min="1" step="1" data-line-field="qty" aria-label="Quantity">
+            </td>
+            <td class="unit-cell"><select data-line-field="um" aria-label="Unit"></select></td>
+            <td class="price-cell"><input type="number" min="0" step="0.01" data-line-field="price" aria-label="Price">
+            </td>
+            <td class="number-cell"><input type="number" min="0" max="100" step="0.1" data-line-field="disc"
+                    aria-label="Discount percent"></td>
+            <td class="amt" data-line-amount></td>
+            <td class="remove-line-cell"><button type="button" class="ico-btn rm" data-act="line-rm"
+                    aria-label="Remove line"></button></td>
+        </tr>
+    </template>
+
+    <template id="movement-table-template">
+        <div class="tablewrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>When</th>
+                        <th>Product</th>
+                        <th>Type</th>
+                        <th class="num">Change</th>
+                        <th class="num">Quantity</th>
+                        <th>By</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </template>
+
+    <div id="toast" role="status" hidden></div>
+
+    <script src="./js/app.js"></script>
+    <script src="./js/storage.js"></script>
+    <script src="./js/utils.js"></script>
+    <script src="./js/dashboard.js"></script>
+    <script src="./js/products.js"></script>
+    <script src="./js/transactions.js"></script>
+    <script src="./js/reports.js"></script>
+    <script src="./js/settings.js"></script>
+</body>
+
+</html>

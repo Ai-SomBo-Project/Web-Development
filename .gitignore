@@ -1,0 +1,10 @@
+# Keep only the website source files and this Git configuration.
+/*
+!/.gitignore
+!/*.html
+!/*.css
+!/*.json
+!/*.js
+!/js/
+/js/*
+!/js/*.js
